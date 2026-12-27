@@ -63,10 +63,11 @@ body{margin:0;background:radial-gradient(130% 90% at 70% 8%,#4a1a3a,var(--bg2) 3
   <h1>Para ti, mi amor</h1>
   <p id="txt" aria-live="polite"></p>
 </div>
-<div class="hint">Toca la pantalla y nacerán más flores</div>
+<div class="hint">Desliza para girar en 360° y toca para que nazcan flores</div>
 
 <style>
-#garden{position:fixed;left:0;right:0;bottom:0;width:100%;height:64vh;z-index:2;overflow:visible}
+#garden,#garden2{position:fixed;left:0;right:0;bottom:0;width:100%;height:64vh;z-index:2;overflow:visible;pointer-events:none}
+#garden2{z-index:4}
 .fl{animation:sway var(--sw) ease-in-out var(--d) infinite alternate}
 .stem{fill:none;stroke:#3f9a62;stroke-linecap:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:grow 1.6s cubic-bezier(.4,0,.2,1) var(--d) forwards}
 .leaf{fill:#4fb072;transform-box:fill-box;transform:scale(0);animation:pop .9s cubic-bezier(.3,1.6,.5,1) calc(var(--d) + .9s) forwards}
@@ -109,6 +110,9 @@ body{margin:0;background:radial-gradient(130% 90% at 70% 8%,#4a1a3a,var(--bg2) 3
     <path d="M0 600 V560 Q250 530 500 548 T1000 535 V600Z" fill="url(#hill2)"/>
     <g id="flowers"></g>
   </g>
+</svg>
+<canvas id="ringb" class="lay" style="z-index:3" aria-hidden="true"></canvas>
+<svg id="garden2" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <g id="couple">
     <g id="pair" transform="translate(500 554) scale(1.02)">
       <ellipse cx="0" cy="-1" rx="110" ry="7" fill="#000" opacity=".35"/>
@@ -261,9 +265,9 @@ function type(){
   step()
 }
 
-const cs=$('stars'),xs=cs.getContext('2d'),cf=$('fx'),xf=cf.getContext('2d')
+const cs=$('stars'),xs=cs.getContext('2d'),cf=$('fx'),xf=cf.getContext('2d'),cb=$('ringb'),xb=cb.getContext('2d')
 let W,H
-function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const [c,x] of [[cs,xs],[cf,xf]]){c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}}
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const [c,x] of [[cs,xs],[cf,xf],[cb,xb]]){c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}}
 addEventListener('resize',size);size()
 const spr=document.createElement('canvas');spr.width=spr.height=64
 {const g=spr.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,250,210,1)');r.addColorStop(.18,'rgba(255,236,150,.9)');r.addColorStop(.45,'rgba(255,214,120,.25)');r.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
@@ -272,7 +276,31 @@ const flies=Array.from({length:70},()=>({x:Math.random()*W,y:rnd(H*.25,H),z:rnd(
 const pets=Array.from({length:30},(_,i)=>({x:Math.random()*W,y:Math.random()*H,z:rnd(.5,1.5),a:rnd(0,6.28),va:rnd(-.02,.02),c:['#ff8fab','#ffb3c6','#ff5d8f','#ffd6e0'][i%4]}))
 
 let tx=0,ty=0,cx=0,cy=0
-addEventListener('pointermove',e=>{tx=e.clientX/W*2-1;ty=e.clientY/H*2-1})
+/* Anillo 360: flores que giran alrededor de la pareja */
+const RING=[],SPR=[]
+const sprite=(c1,c2,n)=>{let p='';for(let i=0;i<n;i++)p+=`<path transform="rotate(${360/n*i} 60 60)" d="M60 60 C${n===5?40:48} 46 ${n===5?44:50} 26 60 26 C${n===5?76:70} 26 ${n===5?80:72} 46 60 60Z" fill="${c1}"/>`
+  const svgs=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="240" viewBox="0 0 120 240"><path d="M60 66 Q52 150 60 236" stroke="#3f9a62" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M57 160 q-22 -8 -30 -26 q20 2 30 26Z" fill="#4fb072"/><path d="M59 190 q22 -8 30 -26 q-20 2 -30 26Z" fill="#4fb072"/><circle cx="60" cy="60" r="44" fill="${c1}" opacity=".18"/>${p}<circle cx="60" cy="60" r="11" fill="${c2}"/><circle cx="56" cy="56" r="4" fill="#fff" opacity=".6"/></svg>`
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs);return im}
+PAL.forEach(([a,b],i)=>SPR.push(sprite(a,b,i%3===0?5:8)))
+for(let i=0;i<16;i++)RING.push({a:i/16*6.283+rnd(-.08,.08),im:SPR[i%SPR.length],k:rnd(.75,1.15),b:rnd(0,6.28)})
+let rot=0,vr=.0025,drag=null,moved=0
+addEventListener('pointerdown',e=>{drag={x:e.clientX,r:rot};moved=0})
+addEventListener('pointerup',()=>{drag=null})
+addEventListener('pointermove',e=>{tx=e.clientX/W*2-1;ty=e.clientY/H*2-1
+  if(drag){const d=(e.clientX-drag.x)/W*6.283;moved=Math.max(moved,Math.abs(e.clientX-drag.x));const nr=drag.r+d;vr=(nr-rot)*.5||vr;rot=nr}})
+function ringDraw(ctx,front,s){
+  if(!document.body.classList.contains('on'))return
+  const pr=$('pair').getBoundingClientRect();if(!pr.width)return
+  const ccx=pr.left+pr.width/2,ccy=pr.bottom-pr.height*.02,R=Math.min(W*.5,pr.width*(W<600?1.7:2.2)),f=R*3
+  const list=RING.map(q=>{const a=q.a+rot;return{q,x:Math.sin(a)*R,z:Math.cos(a)*R}}).filter(o=>front?o.z>0:o.z<=0).sort((a,b)=>a.z-b.z)
+  for(const {q,x,z} of list){
+    const sc=f/(f-z),hgt=pr.height*(W<600?.34:.42)*q.k*sc,wd=hgt/2
+    const X=ccx+x*sc-cx*20*sc,Y=ccy+(z/R)*pr.height*.14*sc+Math.sin(s*1.2+q.b)*2
+    ctx.globalAlpha=front?1:.5+.5*(1+z/R)
+    if(q.im.complete)ctx.drawImage(q.im,X-wd/2,Y-hgt,wd,hgt)
+  }
+  ctx.globalAlpha=1
+}
 const L=[[$('far'),6],[BACK,12],[$('mid'),20],[$('couple'),24],[FRONT,44]]
 const moon=$('moon')
 function tick(t){
@@ -282,9 +310,12 @@ function tick(t){
   for(const [g,k] of L)g.setAttribute('transform',`translate(${(-cx*k).toFixed(2)} ${(-cy*k*.4).toFixed(2)})`)
   moon.style.transform=`translate3d(${-cx*8}px,${-cy*5}px,0)`
   xs.clearRect(0,0,W,H)
-  for(const q of stars){q.t+=q.v;xs.globalAlpha=.35+.65*Math.abs(Math.sin(q.t));xs.fillStyle='#fff3f7';xs.beginPath();xs.arc(q.x*W-cx*3,q.y*H-cy*2,q.s,0,6.28);xs.fill()}
+  if(!drag)rot+=vr,vr+=(.0025-vr)*.02
+  for(const q of stars){q.t+=q.v;xs.globalAlpha=.35+.65*Math.abs(Math.sin(q.t));xs.fillStyle='#fff3f7';const sx=((q.x*W-cx*3+rot*W*.08)%W+W)%W;xs.beginPath();xs.arc(sx,q.y*H-cy*2,q.s,0,6.28);xs.fill()}
   xs.globalAlpha=1
+  xb.clearRect(0,0,W,H);ringDraw(xb,false,s)
   xf.clearRect(0,0,W,H)
+  ringDraw(xf,true,s)
   for(const q of pets){
     q.y+=.5*q.z;q.x+=Math.sin(s+q.a)*.5;q.a+=q.va
     if(q.y>H+20){q.y=-20;q.x=Math.random()*W}
@@ -308,8 +339,8 @@ function hearts(x,y){
     document.body.append(h);setTimeout(()=>h.remove(),1900)
   }
 }
-addEventListener('pointerdown',e=>{
-  if(!document.body.classList.contains('on'))return
+addEventListener('pointerup',e=>{
+  if(!document.body.classList.contains('on')||moved>12)return
   tx=e.clientX/W*2-1;ty=e.clientY/H*2-1
   hearts(e.clientX,e.clientY)
   const m=MID.getScreenCTM();if(!m)return
