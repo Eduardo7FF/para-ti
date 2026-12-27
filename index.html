@@ -29,6 +29,7 @@ canvas#w:active{cursor:grabbing}
 .on .msg h1{opacity:1;transform:none}
 .on.ready .hint{opacity:.9}
 @keyframes in{to{opacity:1}}
+@media(max-width:600px){.msg{padding-top:5vh}.msg h1{font-size:50px}.msg p{font-size:15px;line-height:1.5;min-height:0;max-width:30ch;padding:10px 14px;border-radius:14px;background:#1a081466;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.msg p:empty{display:none}}
 </style>
 <div class="msg">
   <h1>Para ti, mi amor</h1>
@@ -171,7 +172,7 @@ for(let i=0;i<N;i++){const r=1.15+Math.pow(Math.random(),1.35)*15,a=Math.random(
 const cpl=new THREE.Sprite(new THREE.SpriteMaterial({map:svgTex($('coupleSvg').textContent,500,760),transparent:true,depthWrite:false,opacity:0}))
 cpl.center.set(.5,.013);cpl.scale.set(1.32,2,1);scene.add(cpl)
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,32),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}))
-shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;shadow.scale.y=.45;scene.add(shadow)
+shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;shadow.scale.set(.75,.75,1);scene.add(shadow)
 const heartTex=tex((x,w)=>{x.fillStyle='#ff5d8f';x.translate(w/2,w*.55);x.scale(w/26,w/26);x.beginPath();x.moveTo(0,10);x.bezierCurveTo(-12,2,-12,-9,-5.5,-9);x.bezierCurveTo(-2.5,-9,-.5,-7,0,-5);x.bezierCurveTo(.5,-7,2.5,-9,5.5,-9);x.bezierCurveTo(12,-9,12,2,0,10);x.fill()},64,64)
 const lh=Array.from({length:6},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false,opacity:0,color:[0xffffff,0xffc2d4,0xff9fbd][i%3]}));scene.add(s);return{s,o:i/6,dx:rnd(-.25,.25)}})
 
@@ -229,13 +230,14 @@ addEventListener('resize',size);size()
 /* Animación */
 const ease=k=>{k=Math.min(1,Math.max(0,k));const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)}
 let start=null,prevT=performance.now()
+const LOOK=mob?1.45:.95
 function frame(now){
   const dt=Math.min(.05,(now-prevT)/1000);prevT=now
   const on=start!==null;if(on)T=(now-start)/1000
   if(!drag){th+=vth;vth*=.94;if(now-last>2500)auto=Math.min(1,auto+dt*.5);th+=auto*dt*.12}
   dist+=(zoom-dist)*.1
   cam.position.set(Math.sin(th)*dist*Math.cos(el),.35+Math.sin(el)*dist*1.15,Math.cos(th)*dist*Math.cos(el))
-  cam.lookAt(0,.95,0)
+  cam.lookAt(0,LOOK,0)
   const tw=now/1000
   for(const f of flowers){
     const k=on?ease((T-f.d)/.9):0,h=f.h*k
@@ -264,6 +266,7 @@ function type(){
   step()
 }
 $('open').addEventListener('click',e=>{
+  if(start!==null)return
   const r=e.currentTarget.getBoundingClientRect()
   hearts(r.left+r.width/2,r.top+r.height/2)
   document.body.classList.add('on');start=performance.now()
