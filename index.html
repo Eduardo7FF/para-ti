@@ -29,13 +29,29 @@ canvas#w:active{cursor:grabbing}
 .on .msg h1{opacity:1;transform:none}
 .on.ready .hint{opacity:.9}
 @keyframes in{to{opacity:1}}
-@media(max-width:600px){.msg{padding-top:5vh}.msg h1{font-size:50px}.msg p{font-size:15px;line-height:1.5;min-height:0;max-width:30ch;padding:10px 14px;border-radius:14px;background:#1a081466;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.msg p:empty{display:none}}
+@media(max-width:600px){.msg{padding-top:64px}.msg h1{font-size:50px}.msg p{font-size:15px;line-height:1.5;min-height:0;max-width:30ch;padding:10px 14px;border-radius:14px;background:#1a081466;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}.msg p:empty{display:none}}
 </style>
 <div class="msg">
   <h1>Para ti, mi amor</h1>
   <p id="txt" aria-live="polite"></p>
 </div>
-<div class="hint">Desliza para girar en 360° · toca el suelo para que nazcan flores</div>
+<canvas id="sky2" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2" aria-hidden="true"></canvas>
+<style>
+.love{position:fixed;left:50%;bottom:44px;z-index:6;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;background:#ff5d8f;color:#fff;font:600 16px Nunito,system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 30px #ff5d8f66;transition:opacity 1s ease .6s,transform 1s ease .6s;white-space:nowrap;min-height:48px}
+.love svg{width:20px;height:20px;flex:none;animation:beat 1.3s ease-in-out infinite}
+.love:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.on.ready .love{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.snd{position:fixed;top:14px;left:14px;z-index:6;width:44px;height:44px;border-radius:50%;border:0;background:#1a081488;color:#ffe3ec;display:none;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.on .snd{display:grid}
+.snd svg{width:22px;height:22px}
+.snd:focus-visible{outline:2px solid var(--soft)}
+.hint{bottom:12px!important}
+@media(max-width:600px){.hint{font-size:12px}.love{bottom:40px}}
+</style>
+<a class="love" id="love" href="https://wa.me/573125311322?text=Yo%20tambi%C3%A9n%20te%20quiero%20mucho%20%E2%9D%A4%EF%B8%8F" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 21C5 16 2 12.5 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.6 1 4.6 2.6C13 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6 22 12.5 19 16 12 21Z"/></svg>Yo también te quiero mucho</a>
+<button class="snd" id="snd" aria-label="Silenciar música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path id="w1" d="M15.5 8.5a5 5 0 0 1 0 7"/><path id="w2" d="M18.5 5.5a9 9 0 0 1 0 13"/><path id="mx" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
+<audio id="music" src="musica.mp3" loop preload="auto"></audio>
+<div class="hint">Desliza para girar en 360° · toca para que nazcan flores</div>
 
 <style>
 .heart{position:fixed;z-index:7;pointer-events:none;font-size:22px;color:var(--rose);animation:float 1.6s ease-out forwards}
@@ -187,6 +203,16 @@ for(let i=0;i<PN;i++)pp.set([rnd(-10,10),rnd(0,7),rnd(-10,10)],i*3)
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3))
 scene.add(new THREE.Points(pg,new THREE.PointsMaterial({map:tex((x,w)=>{x.fillStyle='#ffa3bf';x.beginPath();x.ellipse(w/2,w/2,w*.45,w*.25,.5,0,6.283);x.fill()},32,32),size:.09,transparent:true,depthWrite:false,alphaTest:.1})))
 
+/* Mariposas */
+const BCOL=[['#ff8fab','#ffd1dc'],['#c77dff','#f1d4ff'],['#ffd166','#fff3c4'],['#7ad3ff','#d6f3ff'],['#ff6f61','#ffd0c9']]
+const BMAT=BCOL.map(([a,b])=>new THREE.SpriteMaterial({transparent:true,depthWrite:false,map:tex((x,w)=>{const c=w/2
+  x.fillStyle=a;for(const sd of [-1,1]){x.beginPath();x.ellipse(c+sd*w*.2,c-w*.1,w*.2,w*.16,sd*.5,0,6.283);x.fill();x.beginPath();x.ellipse(c+sd*w*.16,c+w*.14,w*.13,w*.1,-sd*.6,0,6.283);x.fill()}
+  x.fillStyle=b;for(const sd of [-1,1]){x.beginPath();x.arc(c+sd*w*.22,c-w*.12,w*.06,0,6.283);x.fill()}
+  x.fillStyle='#2a1020';x.beginPath();x.ellipse(c,c,w*.03,w*.2,0,0,6.283);x.fill()
+  x.strokeStyle='#2a1020';x.lineWidth=2;x.beginPath();x.moveTo(c,c-w*.18);x.quadraticCurveTo(c-w*.06,c-w*.32,c-w*.1,c-w*.34);x.moveTo(c,c-w*.18);x.quadraticCurveTo(c+w*.06,c-w*.32,c+w*.1,c-w*.34);x.stroke()},128,128)}))
+const BN=mob?10:16
+const flies3=Array.from({length:BN},(_,i)=>{const s=new THREE.Sprite(BMAT[i%BMAT.length]);scene.add(s);return{s,r:rnd(1.2,7),a:rnd(0,6.28),v:rnd(.15,.35)*(Math.random()<.5?-1:1),y:rnd(.5,1.8),ph:rnd(0,6.28),sz:rnd(.16,.26)}})
+
 /* Cámara orbital 360 */
 let th=0,el=.16,dist=mob?5.7:5.4,vth=0,auto=1,drag=null,moved=0,last=0,zoom=dist
 const pinch=new Map();let pinchD=0
@@ -224,7 +250,21 @@ function hearts(x,y){
   }
 }
 
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?62:50;cam.updateProjectionMatrix()}
+const c2=$('sky2'),x2=c2.getContext('2d');let shots=[],nextShot=2
+function shoot(dt){
+  const w=innerWidth,h=innerHeight
+  x2.clearRect(0,0,w,h)
+  if(start===null)return
+  nextShot-=dt
+  if(nextShot<=0){nextShot=rnd(2.5,6);const sx=rnd(w*.1,w*.9),sy=rnd(h*.02,h*.3),dir=Math.random()<.5?-1:1;shots.push({x:sx,y:sy,vx:dir*rnd(.6,1)*w*.9,vy:rnd(.25,.45)*h*.6,l:0})}
+  for(const s of shots){s.l+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt
+    const a=Math.max(0,1-s.l/1.1),len=.12
+    const g=x2.createLinearGradient(s.x,s.y,s.x-s.vx*len,s.y-s.vy*len);g.addColorStop(0,`rgba(255,248,252,${a})`);g.addColorStop(1,'rgba(255,200,220,0)')
+    x2.strokeStyle=g;x2.lineWidth=2.2;x2.lineCap='round';x2.beginPath();x2.moveTo(s.x,s.y);x2.lineTo(s.x-s.vx*len,s.y-s.vy*len);x2.stroke()
+    x2.fillStyle=`rgba(255,255,255,${a})`;x2.beginPath();x2.arc(s.x,s.y,2,0,6.283);x2.fill()}
+  shots=shots.filter(s=>s.l<1.1)
+}
+function size(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);c2.width=w*d;c2.height=h*d;x2.setTransform(d,0,0,d,0,0);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?62:50;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size()
 
 /* Animación */
@@ -250,6 +290,8 @@ function frame(now){
   fg.attributes.position.needsUpdate=true;fm.opacity=.65+.35*Math.sin(tw*2.2)
   for(let i=0;i<PN;i++){let y=pp[i*3+1]-dt*.35;if(y<0)y=7;pp[i*3+1]=y;pp[i*3]+=Math.sin(tw+i)*dt*.15}
   pg.attributes.position.needsUpdate=true
+  for(const b of flies3){b.a+=b.v*dt;const r=b.r+Math.sin(tw*.7+b.ph)*.6;b.s.position.set(Math.cos(b.a)*r,b.y+Math.sin(tw*1.3+b.ph)*.35,Math.sin(b.a)*r);const fl=Math.abs(Math.sin(tw*9+b.ph));const k=on?Math.min(1,Math.max(0,(T-1.5)/1.5)):0;b.s.scale.set(b.sz*(.25+.75*fl)*k,b.sz*k,1)}
+  shoot(dt)
   starSets[0].opacity=.55+.3*Math.sin(tw*1.3);starSets[1].opacity=.5+.4*Math.sin(tw*.9+2)
   R.render(scene,cam)
   if(!still||!on)requestAnimationFrame(frame)
@@ -265,11 +307,13 @@ function type(){
     setTimeout(step,TEXT[i-1]==='.'?380:TEXT[i-1]===','?200:42)}
   step()
 }
+$('snd').addEventListener('click',()=>{const m=$('music'),off=!m.muted;m.muted=off;if(!off&&m.paused)m.play().catch(()=>{});$('w1').style.display=$('w2').style.display=off?'none':'';$('mx').style.display=off?'':'none';$('snd').setAttribute('aria-label',off?'Activar música':'Silenciar música')})
 $('open').addEventListener('click',e=>{
   if(start!==null)return
   const r=e.currentTarget.getBoundingClientRect()
   hearts(r.left+r.width/2,r.top+r.height/2)
   document.body.classList.add('on');start=performance.now()
+  const m=$('music');m.volume=.7;m.play().catch(()=>{})
   if(still)requestAnimationFrame(frame)
   setTimeout(type,1400)
 })
